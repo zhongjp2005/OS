@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模块4：CPU调度算法演示</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            min-height: 100vh;
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px 0;
+        }
+        
+        .header {
+            background: linear-gradient(to right, #9C27B0, #E91E63);
+            color: white;
+            padding: 25px 0;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .header-icon {
+            font-size: 2.5rem;
+        }
+        
+        .header-text h1 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+        }
+        
+        .header-text p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+        
+        .back-btn {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 20px;
+            border-radius: 50px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-btn:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .content {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .panel {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        
+        .panel-header {
+            background-color: #f8f9fa;
+            padding: 18px 25px;
+            border-bottom: 1px solid #eaeaea;
+            font-weight: 600;
+            font-size: 1.2rem;
+            color: #495057;
+        }
+        
+        .panel-body {
+            padding: 25px;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 180px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(to right, #9C27B0, #E91E63);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(to right, #2196F3, #03A9F4);
+            color: white;
+        }
+        
+        .btn-success {
+            background: linear-gradient(to right, #4CAF50, #8BC34A);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(to right, #FF9800, #FFC107);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(to right, #f44336, #E91E63);
+            color: white;
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+        
+        .algorithm-selector {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        
+        .algorithm-btn {
+            padding: 12px 20px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            background: white;
+            color: #495057;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .algorithm-btn:hover {
+            border-color: #9C27B0;
+            color: #9C27B0;
+        }
+        
+        .algorithm-btn.active {
+            background: linear-gradient(to right, #9C27B0, #E91E63);
+            color: white;
+            border-color: #9C27B0;
+        }
+        
+        .metrics-display {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .metric-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        
+        th {
+            background-color: #f2f2f2;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        
+        .gantt-container {
+            margin-top: 20px;
+            overflow-x: auto;
+        }
+        
+        .gantt-chart {
+            display: flex;
+            min-width: max-content;
+            gap: 2px;
+        }
+        
+        .gantt-bar {
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+            position: relative;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        
+        .gantt-bar:hover {
+            opacity: 0.8;
+        }
+        
+        .gantt-time-marks {
+            display: flex;
+            min-width: max-content;
+            margin-top: 10px;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .time-mark {
+            padding: 0 5px;
+            position: relative;
+        }
+        
+        .time-mark::after {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 0;
+            width: 1px;
+            height: 10px;
+            background-color: #ccc;
+        }
+        
+        .log-container {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+        }
+        
+        .log-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .log-item:last-child {
+            border-bottom: none;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(156, 39, 176, 0.3);
+            border-radius: 50%;
+            border-top-color: #9C27B0;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .slider-container {
+            margin: 20px 0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .slider-label {
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .slider {
+            flex: 1;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #e9ecef;
+            border-radius: 3px;
+            outline: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #9C27B0;
+            cursor: pointer;
+        }
+        
+        .slider-value {
+            font-weight: 600;
+            color: #9C27B0;
+            min-width: 40px;
+            text-align: center;
+        }
+        
+        .comparison-table {
+            margin-top: 20px;
+        }
+        
+        .comparison-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .comparison-card {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .comparison-card h4 {
+            margin-bottom: 10px;
+            color: #495057;
+        }
+        
+        .comparison-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+        
+        .fcfs-color { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
+        .sjf-color { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+        .rr-color { background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: white; }
+        .priority-color { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: white; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="header-title">
+                    <div class="header-icon">
+                        <i class="fas fa-cogs"></i>
+                    </div>
+                    <div class="header-text">
+                        <h1>模块4：CPU调度算法演示</h1>
+                        <p>FCFS | SJF | RR | 优先级调度 | 算法比较</p>
+                    </div>
+                </div>
+                <a href="/" class="back-btn">
+                    <i class="fas fa-arrow-left"></i> 返回主界面
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="content">
+            <div class="panel">
+                <div class="panel-header">
+                    <span>控制面板</span>
+                </div>
+                <div class="panel-body">
+                    <div class="controls">
+                        <button class="btn btn-primary" id="createSampleBtn">
+                            <i class="fas fa-plus"></i> 创建示例进程
+                        </button>
+                        
+                        <button class="btn btn-secondary" id="compareBtn">
+                            <i class="fas fa-balance-scale"></i> 算法比较
+                        </button>
+                        
+                        <button class="btn btn-success" id="clearBtn">
+                            <i class="fas fa-trash"></i> 清空数据
+                        </button>
+                        
+                        <button class="btn btn-warning" id="refreshBtn">
+                            <i class="fas fa-sync-alt"></i> 刷新状态
+                        </button>
+                    </div>
+                    
+                    <div class="algorithm-selector">
+                        <button class="algorithm-btn" data-algorithm="fcfs">
+                            <i class="fas fa-list-ol"></i> FCFS (先来先服务)
+                        </button>
+                        <button class="algorithm-btn" data-algorithm="sjf">
+                            <i class="fas fa-clock"></i> SJF (最短作业优先)
+                        </button>
+                        <button class="algorithm-btn" data-algorithm="rr">
+                            <i class="fas fa-sync-alt"></i> RR (时间片轮转)
+                        </button>
+                        <button class="algorithm-btn" data-algorithm="priority">
+                            <i class="fas fa-star"></i> 优先级调度
+                        </button>
+                    </div>
+                    
+                    <div class="slider-container" id="quantumSliderContainer" style="display: none;">
+                        <span class="slider-label">时间片:</span>
+                        <input type="range" min="1" max="10" value="4" class="slider" id="quantumSlider">
+                        <span class="slider-value" id="quantumValue">4</span>
+                    </div>
+                    
+                    <div class="loading" id="loadingIndicator">
+                        <div class="loading-spinner"></div>
+                        <p>调度算法运行中，请稍候...</p>
+                    </div>
+                    
+                    <div class="metrics-display" id="metricsDisplay">
+                        <!-- 性能指标将在这里显示 -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-header">
+                    <span>进程列表</span>
+                </div>
+                <div class="panel-body">
+                    <table id="processTable">
+                        <thead>
+                            <tr>
+                                <th>PID</th>
+                                <th>进程名称</th>
+                                <th>到达时间</th>
+                                <th>执行时间</th>
+                                <th>优先级</th>
+                                <th>等待时间</th>
+                                <th>周转时间</th>
+                                <th>响应时间</th>
+                            </tr>
+                        </thead>
+                        <tbody id="processTableBody">
+                            <tr>
+                                <td colspan="8" style="text-align: center; padding: 40px; color: #6c757d;">
+                                    暂无进程数据，请先创建示例进程
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="panel" id="ganttPanel" style="display: none;">
+                <div class="panel-header">
+                    <span>甘特图 - 调度时间线</span>
+                </div>
+                <div class="panel-body">
+                    <div class="gantt-container">
+                        <div class="gantt-chart" id="ganttChart">
+                            <!-- 甘特图将在这里显示 -->
+                        </div>
+                        <div class="gantt-time-marks" id="timeMarks">
+                            <!-- 时间标记将在这里显示 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel" id="logPanel" style="display: none;">
+                <div class="panel-header">
+                    <span>调度日志</span>
+                </div>
+                <div class="panel-body">
+                    <div class="log-container" id="schedulingLog">
+                        <!-- 调度日志将在这里显示 -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel" id="comparisonPanel" style="display: none;">
+                <div class="panel-header">
+                    <span>算法比较结果</span>
+                </div>
+                <div class="panel-body">
+                    <div class="comparison-metrics">
+                        <div class="comparison-card fcfs-color">
+                            <h4>FCFS 平均等待时间</h4>
+                            <div class="comparison-value" id="fcfsWaitTime">-</div>
+                            <div>平均周转时间: <span id="fcfsTurnaroundTime">-</span></div>
+                        </div>
+                        <div class="comparison-card sjf-color">
+                            <h4>SJF 平均等待时间</h4>
+                            <div class="comparison-value" id="sjfWaitTime">-</div>
+                            <div>平均周转时间: <span id="sjfTurnaroundTime">-</span></div>
+                        </div>
+                        <div class="comparison-card rr-color">
+                            <h4>RR 平均等待时间</h4>
+                            <div class="comparison-value" id="rrWaitTime">-</div>
+                            <div>平均周转时间: <span id="rrTurnaroundTime">-</span></div>
+                        </div>
+                        <div class="comparison-card priority-color">
+                            <h4>优先级 平均等待时间</h4>
+                            <div class="comparison-value" id="priorityWaitTime">-</div>
+                            <div>平均周转时间: <span id="priorityTurnaroundTime">-</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // DOM元素
+        const createSampleBtn = document.getElementById('createSampleBtn');
+        const compareBtn = document.getElementById('compareBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const refreshBtn = document.getElementById('refreshBtn');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const metricsDisplay = document.getElementById('metricsDisplay');
+        const processTableBody = document.getElementById('processTableBody');
+        const ganttChart = document.getElementById('ganttChart');
+        const timeMarks = document.getElementById('timeMarks');
+        const schedulingLog = document.getElementById('schedulingLog');
+        const ganttPanel = document.getElementById('ganttPanel');
+        const logPanel = document.getElementById('logPanel');
+        const comparisonPanel = document.getElementById('comparisonPanel');
+        const algorithmBtns = document.querySelectorAll('.algorithm-btn');
+        const quantumSliderContainer = document.getElementById('quantumSliderContainer');
+        const quantumSlider = document.getElementById('quantumSlider');
+        const quantumValue = document.getElementById('quantumValue');
+        
+        // 状态变量
+        let currentAlgorithm = null;
+        let algorithmResults = {};
+        
+        // 显示/隐藏加载指示器
+        function showLoading(show) {
+            if (show) {
+                loadingIndicator.classList.add('active');
+                disableButtons(true);
+            } else {
+                loadingIndicator.classList.remove('active');
+                disableButtons(false);
+            }
+        }
+        
+        // 启用/禁用按钮
+        function disableButtons(disabled) {
+            const buttons = [createSampleBtn, compareBtn, clearBtn, refreshBtn];
+            algorithmBtns.forEach(btn => {
+                btn.disabled = disabled;
+            });
+            buttons.forEach(btn => {
+                btn.disabled = disabled;
+            });
+        }
+        
+        // API调用函数
+        async function callApi(url, method = 'GET', data = null) {
+            showLoading(true);
+            
+            try {
+                const options = {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                };
+                
+                if (data) {
+                    options.body = JSON.stringify(data);
+                }
+                
+                const response = await fetch(url, options);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP错误: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                showLoading(false);
+                return result;
+            } catch (error) {
+                console.error('API调用失败:', error);
+                showLoading(false);
+                alert(`API调用失败: ${error.message}`);
+                return {
+                    success: false,
+                    error: error.message
+                };
+            }
+        }
+        
+        // 创建示例进程
+        async function createSampleProcesses() {
+            const result = await callApi('/api/module4/create-sample', 'POST', { count: 5 });
+            
+            if (result.success) {
+                alert(`✅ ${result.message}`);
+                updateProcessTable();
+            } else {
+                alert(`❌ 创建失败: ${result.error || '未知错误'}`);
+            }
+        }
+        
+        // 运行调度算法
+        async function runSchedulingAlgorithm(algorithm) {
+            let result;
+            
+            switch(algorithm.toLowerCase()) {
+                case 'fcfs':
+                    result = await callApi('/api/module4/fcfs', 'POST');
+                    break;
+                case 'sjf':
+                    result = await callApi('/api/module4/sjf', 'POST');
+                    break;
+                case 'rr':
+                    const quantum = parseInt(quantumSlider.value);
+                    result = await callApi('/api/module4/rr', 'POST', { quantum: quantum });
+                    break;
+                case 'priority':
+                    result = await callApi('/api/module4/priority', 'POST');
+                    break;
+                default:
+                    alert('未知的调度算法');
+                    return;
+            }
+            
+            if (result.success) {
+                algorithmResults[algorithm.toUpperCase()] = result;
+                displayAlgorithmResult(result);
+            } else {
+                alert(`❌ 算法运行失败: ${result.error || '未知错误'}`);
+            }
+        }
+        
+        // 显示算法结果
+        function displayAlgorithmResult(result) {
+            // 显示性能指标
+            displayMetrics(result);
+            
+            // 更新进程表
+            updateProcessTable(result.processes || []);
+            
+            // 显示甘特图
+            displayGanttChart(result.gantt_chart || []);
+            
+            // 显示调度日志
+            displaySchedulingLog(result.scheduling_log || []);
+            
+            // 显示面板
+            ganttPanel.style.display = 'block';
+            logPanel.style.display = 'block';
+            comparisonPanel.style.display = 'none';
+        }
+        
+        // 显示性能指标
+        function displayMetrics(result) {
+            metricsDisplay.innerHTML = `
+                <div class="metric-card">
+                    <div class="metric-value">${result.avg_waiting_time}</div>
+                    <div class="metric-label">平均等待时间</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">${result.avg_turnaround_time}</div>
+                    <div class="metric-label">平均周转时间</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">${result.avg_response_time !== undefined ? result.avg_response_time : '-'}</div>
+                    <div class="metric-label">平均响应时间</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">${result.processes ? result.processes.length : 0}</div>
+                    <div class="metric-label">进程数量</div>
+                </div>
+            `;
+        }
+        
+        // 更新进程表格
+        function updateProcessTable(processes = null) {
+            // 如果没有传入进程列表，则获取最新数据
+            if (!processes) {
+                callApi('/api/module4/processes').then(result => {
+                    if (result.success) {
+                        processes = result.processes;
+                        renderProcessTable(processes);
+                    }
+                });
+            } else {
+                renderProcessTable(processes);
+            }
+        }
+        
+        // 渲染进程表格
+        function renderProcessTable(processes) {
+            if (!processes || processes.length === 0) {
+                processTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 40px; color: #6c757d;">
+                            暂无进程数据，请先创建示例进程
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            processTableBody.innerHTML = '';
+            
+            processes.forEach(process => {
+                const row = document.createElement('tr');
+                
+                row.innerHTML = `
+                    <td>${process.pid}</td>
+                    <td><strong>${process.name}</strong></td>
+                    <td>${process.arrival_time}</td>
+                    <td>${process.burst_time}</td>
+                    <td>${process.priority}</td>
+                    <td>${process.waiting_time}</td>
+                    <td>${process.turnaround_time}</td>
+                    <td>${process.response_time !== -1 ? process.response_time : '-'}</td>
+                `;
+                
+                processTableBody.appendChild(row);
+            });
+        }
+        
+        // 显示甘特图
+        function displayGanttChart(ganttData) {
+            ganttChart.innerHTML = '';
+            timeMarks.innerHTML = '';
+            
+            if (!ganttData || ganttData.length === 0) {
+                ganttChart.innerHTML = '<div style="padding: 20px; color: #666; text-align: center;">暂无甘特图数据</div>';
+                return;
+            }
+            
+            // 计算总时间
+            const totalTime = Math.max(...ganttData.map(item => item.end_time), 0);
+            
+            // 生成甘特图条
+            ganttData.forEach(item => {
+                const bar = document.createElement('div');
+                const duration = item.end_time - item.start_time;
+                const width = (duration / totalTime) * 100;
+                
+                // 为不同的进程分配不同的颜色
+                const colors = [
+                    '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', 
+                    '#FFEAA7', '#DDA0DD', '#98D8C8', '#F7DC6F'
+                ];
+                const colorIndex = item.pid % colors.length;
+                
+                bar.className = 'gantt-bar';
+                bar.style.width = `${width}%`;
+                bar.style.backgroundColor = colors[colorIndex];
+                bar.textContent = `${item.name}(${item.pid})`;
+                bar.title = `进程: ${item.name}(${item.pid})\n时间: ${item.start_time}-${item.end_time}`;
+                
+                ganttChart.appendChild(bar);
+            });
+            
+            // 生成时间标记
+            for (let i = 0; i <= totalTime; i += Math.ceil(totalTime / 10)) {
+                const mark = document.createElement('div');
+                mark.className = 'time-mark';
+                mark.textContent = i;
+                timeMarks.appendChild(mark);
+            }
+        }
+        
+        // 显示调度日志
+        function displaySchedulingLog(logData) {
+            schedulingLog.innerHTML = '';
+            
+            if (!logData || logData.length === 0) {
+                schedulingLog.innerHTML = '<div style="padding: 20px; color: #666; text-align: center;">暂无调度日志</div>';
+                return;
+            }
+            
+            logData.forEach(log => {
+                const logItem = document.createElement('div');
+                logItem.className = 'log-item';
+                
+                const time = new Date(log.time * 1000).toLocaleTimeString();
+                logItem.innerHTML = `
+                    <strong>[${time}]</strong> ${log.event}
+                `;
+                
+                schedulingLog.appendChild(logItem);
+            });
+        }
+        
+        // 算法比较
+        async function compareAlgorithms() {
+            const result = await callApi('/api/module4/compare', 'POST');
+            
+            if (result.success) {
+                const comparison = result.comparison_result;
+                
+                // 显示比较结果
+                document.getElementById('fcfsWaitTime').textContent = comparison.comparison.avg_waiting_times.FCFS;
+                document.getElementById('fcfsTurnaroundTime').textContent = comparison.comparison.avg_turnaround_times.FCFS;
+                
+                document.getElementById('sjfWaitTime').textContent = comparison.comparison.avg_waiting_times.SJF;
+                document.getElementById('sjfTurnaroundTime').textContent = comparison.comparison.avg_turnaround_times.SJF;
+                
+                document.getElementById('rrWaitTime').textContent = comparison.comparison.avg_waiting_times.RR;
+                document.getElementById('rrTurnaroundTime').textContent = comparison.comparison.avg_turnaround_times.RR;
+                
+                document.getElementById('priorityWaitTime').textContent = comparison.comparison.avg_waiting_times.Priority;
+                document.getElementById('priorityTurnaroundTime').textContent = comparison.comparison.avg_turnaround_times.Priority;
+                
+                // 显示比较面板
+                comparisonPanel.style.display = 'block';
+                ganttPanel.style.display = 'none';
+                logPanel.style.display = 'none';
+            } else {
+                alert(`❌ 算法比较失败: ${result.error || '未知错误'}`);
+            }
+        }
+        
+        // 清空数据
+        async function clearData() {
+            if (!confirm('确定要清空所有数据吗？此操作不可撤销。')) {
+                return;
+            }
+            
+            const result = await callApi('/api/module4/clear', 'POST');
+            
+            if (result.success) {
+                alert('✅ 数据已清空！');
+                processTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 40px; color: #6c757d;">
+                            暂无进程数据，请先创建示例进程
+                        </td>
+                    </tr>
+                `;
+                metricsDisplay.innerHTML = '';
+                ganttChart.innerHTML = '';
+                timeMarks.innerHTML = '';
+                schedulingLog.innerHTML = '';
+                ganttPanel.style.display = 'none';
+                logPanel.style.display = 'none';
+                comparisonPanel.style.display = 'none';
+            } else {
+                alert(`❌ 清空失败: ${result.error || '未知错误'}`);
+            }
+        }
+        
+        // 刷新状态
+        async function refreshStatus() {
+            updateProcessTable();
+        }
+        
+        // 绑定事件监听器
+        createSampleBtn.addEventListener('click', createSampleProcesses);
+        compareBtn.addEventListener('click', compareAlgorithms);
+        clearBtn.addEventListener('click', clearData);
+        refreshBtn.addEventListener('click', refreshStatus);
+        
+        // 算法按钮事件
+        algorithmBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const algorithm = this.dataset.algorithm;
+                
+                // 更新激活状态
+                algorithmBtns.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                // 显示/隐藏时间片滑块
+                if (algorithm === 'rr') {
+                    quantumSliderContainer.style.display = 'flex';
+                } else {
+                    quantumSliderContainer.style.display = 'none';
+                }
+                
+                // 运行选定的算法
+                runSchedulingAlgorithm(algorithm);
+            });
+        });
+        
+        // 时间片滑块事件
+        quantumSlider.addEventListener('input', function() {
+            quantumValue.textContent = this.value;
+        });
+        
+        quantumSlider.addEventListener('change', function() {
+            // 如果RR算法被选中，重新运行
+            const activeBtn = document.querySelector('.algorithm-btn.active');
+            if (activeBtn && activeBtn.dataset.algorithm === 'rr') {
+                runSchedulingAlgorithm('rr');
+            }
+        });
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('CPU调度模块页面加载完成');
+            
+            // 初始加载进程数据
+            updateProcessTable();
+            
+            // 设置默认选中的算法按钮
+            const fcfsBtn = document.querySelector('.algorithm-btn[data-algorithm="fcfs"]');
+            if (fcfsBtn) {
+                fcfsBtn.click(); // 自动点击FCFS按钮
+            }
+        });
+    </script>
+</body>
+</html>

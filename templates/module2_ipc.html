@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模块2：进程间通信(IPC)演示</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            min-height: 100vh;
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px 0;
+        }
+        
+        .header {
+            background: linear-gradient(to right, #2196F3, #03A9F4);
+            color: white;
+            padding: 25px 0;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .header-icon {
+            font-size: 2.5rem;
+        }
+        
+        .header-text h1 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+        }
+        
+        .header-text p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+        
+        .back-btn {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 20px;
+            border-radius: 50px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-btn:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .panel {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        
+        .panel-header {
+            background-color: #f8f9fa;
+            padding: 18px 25px;
+            border-bottom: 1px solid #eaeaea;
+            font-weight: 600;
+            font-size: 1.2rem;
+            color: #495057;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .panel-body {
+            padding: 25px;
+        }
+        
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .btn {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(to right, #2196F3, #03A9F4);
+            color: white;
+        }
+        
+        .btn-success {
+            background: linear-gradient(to right, #4CAF50, #8BC34A);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(to right, #FF9800, #FFC107);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(to right, #f44336, #E91E63);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(to right, #6c757d, #495057);
+            color: white;
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+        
+        .message-form {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #495057;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: #2196F3;
+            box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.1);
+        }
+        
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .status-card {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .status-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .status-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .status-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .process-visualization {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin: 30px 0;
+            position: relative;
+        }
+        
+        .process-box {
+            width: 150px;
+            height: 150px;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .process-box.producer {
+            background: linear-gradient(135deg, #4CAF50, #8BC34A);
+        }
+        
+        .process-box.consumer {
+            background: linear-gradient(135deg, #2196F3, #03A9F4);
+        }
+        
+        .process-icon {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .process-name {
+            font-size: 1.2rem;
+            margin-bottom: 5px;
+        }
+        
+        .process-status {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+        
+        .connection-line {
+            position: relative;
+            width: 200px;
+            height: 5px;
+            background-color: #6c757d;
+        }
+        
+        .connection-line::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            right: 0;
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 10px solid #6c757d;
+        }
+        
+        .message-flow {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            transform: translateY(-50%);
+            width: 100%;
+            height: 50px;
+            overflow: hidden;
+        }
+        
+        .message-bubble {
+            position: absolute;
+            background-color: #FF9800;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+            display: none;
+            animation: moveMessage 2s linear infinite;
+        }
+        
+        @keyframes moveMessage {
+            0% { left: 10%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { left: 90%; opacity: 0; }
+        }
+        
+        .queue-visualization {
+            margin-top: 30px;
+        }
+        
+        .queue-title {
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #495057;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .queue-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            min-height: 80px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border: 1px dashed #ced4da;
+        }
+        
+        .queue-item {
+            background: linear-gradient(to right, #2196F3, #03A9F4);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            animation: fadeIn 0.5s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .queue-item.empty {
+            background-color: #e9ecef;
+            color: #6c757d;
+            font-style: italic;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        .message-history {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        
+        .message-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eaeaea;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .message-item:last-child {
+            border-bottom: none;
+        }
+        
+        .message-icon {
+            font-size: 1.2rem;
+            color: #2196F3;
+        }
+        
+        .message-content {
+            flex: 1;
+        }
+        
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        .message-sender {
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .message-time {
+            font-size: 0.8rem;
+            color: #6c757d;
+        }
+        
+        .message-text {
+            color: #333;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(33, 150, 243, 0.3);
+            border-radius: 50%;
+            border-top-color: #2196F3;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .result-area {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .shared-memory {
+            margin-top: 20px;
+        }
+        
+        .memory-cell {
+            display: inline-block;
+            width: 60px;
+            height: 60px;
+            margin: 5px;
+            background-color: #e9ecef;
+            border: 2px solid #ced4da;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .memory-cell.filled {
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+        
+        @media (max-width: 992px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            
+            .process-visualization {
+                flex-direction: column;
+                gap: 30px;
+            }
+            
+            .connection-line {
+                width: 5px;
+                height: 100px;
+            }
+            
+            .connection-line::before {
+                top: auto;
+                bottom: 0;
+                right: 50%;
+                transform: translateX(50%);
+                border-left: 10px solid transparent;
+                border-right: 10px solid transparent;
+                border-top: none;
+                border-bottom: 10px solid #6c757d;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="header-title">
+                    <div class="header-icon">
+                        <i class="fas fa-comments"></i>
+                    </div>
+                    <div class="header-text">
+                        <h1>模块2：进程间通信(IPC)演示</h1>
+                        <p>生产者-消费者模型 | 消息队列 | 共享内存 | 管道通信</p>
+                    </div>
+                </div>
+                <a href="/" class="back-btn">
+                    <i class="fas fa-arrow-left"></i> 返回主界面
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="content">
+            <!-- 左侧控制面板 -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span>控制面板</span>
+                    <span id="moduleStatus" style="font-size: 0.9rem; color: #6c757d;">就绪</span>
+                </div>
+                <div class="panel-body">
+                    <div class="controls">
+                        <button class="btn btn-primary" id="createPairBtn">
+                            <i class="fas fa-users"></i> 创建生产者-消费者进程对
+                        </button>
+                        
+                        <button class="btn btn-success" id="simulateBtn">
+                            <i class="fas fa-play"></i> 模拟生产者-消费者交互
+                        </button>
+                        
+                        <button class="btn btn-danger" id="clearBtn">
+                            <i class="fas fa-trash"></i> 清空所有消息
+                        </button>
+                        
+                        <button class="btn btn-secondary" id="refreshBtn">
+                            <i class="fas fa-sync-alt"></i> 刷新状态
+                        </button>
+                    </div>
+                    
+                    <div class="message-form">
+                        <h3 style="margin-bottom: 15px; color: #495057;">
+                            <i class="fas fa-paper-plane"></i> 手动发送消息
+                        </h3>
+                        
+                        <div class="form-group">
+                            <label for="senderSelect">发送方：</label>
+                            <select id="senderSelect" class="form-control">
+                                <option value="1">生产者进程</option>
+                                <option value="2">消费者进程</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="receiverSelect">接收方：</label>
+                            <select id="receiverSelect" class="form-control">
+                                <option value="2">消费者进程</option>
+                                <option value="1">生产者进程</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="messageInput">消息内容：</label>
+                            <input type="text" id="messageInput" class="form-control" 
+                                   placeholder="输入要发送的消息..." value="测试消息">
+                        </div>
+                        
+                        <button class="btn btn-warning" id="sendMessageBtn">
+                            <i class="fas fa-paper-plane"></i> 发送消息
+                        </button>
+                    </div>
+                    
+                    <div class="loading" id="loadingIndicator">
+                        <div class="loading-spinner"></div>
+                        <p>处理中，请稍候...</p>
+                    </div>
+                    
+                    <div class="result-area" id="resultArea">
+                        操作结果将显示在这里...
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 右侧可视化面板 -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span>可视化展示</span>
+                </div>
+                <div class="panel-body">
+                    <!-- 系统状态 -->
+                    <div class="status-grid">
+                        <div class="status-card">
+                            <div class="status-value" id="processCount">0</div>
+                            <div class="status-label">活动进程</div>
+                        </div>
+                        <div class="status-card">
+                            <div class="status-value" id="messageCount">0</div>
+                            <div class="status-label">消息总数</div>
+                        </div>
+                        <div class="status-card">
+                            <div class="status-value" id="queueSize">0/10</div>
+                            <div class="status-label">队列使用</div>
+                        </div>
+                        <div class="status-card">
+                            <div class="status-value" id="memoryUsage">0/5</div>
+                            <div class="status-label">共享内存</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 进程可视化 -->
+                    <div class="process-visualization">
+                        <div class="process-box producer" id="producerProcess">
+                            <div class="process-icon">
+                                <i class="fas fa-industry"></i>
+                            </div>
+                            <div class="process-name">生产者</div>
+                            <div class="process-status" id="producerStatus">等待中</div>
+                        </div>
+                        
+                        <div class="connection-line">
+                            <div class="message-flow" id="messageFlow">
+                                <div class="message-bubble" id="messageBubble">消息</div>
+                            </div>
+                        </div>
+                        
+                        <div class="process-box consumer" id="consumerProcess">
+                            <div class="process-icon">
+                                <i class="fas fa-shopping-cart"></i>
+                            </div>
+                            <div class="process-name">消费者</div>
+                            <div class="process-status" id="consumerStatus">等待中</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 消息队列可视化 -->
+                    <div class="queue-visualization">
+                        <div class="queue-title">
+                            <span><i class="fas fa-stream"></i> 消息队列 (容量: 10)</span>
+                            <span id="queueUsage">0% 使用率</span>
+                        </div>
+                        <div class="queue-container" id="queueContainer">
+                            <div class="queue-item empty">队列为空</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 共享内存可视化 -->
+                    <div class="shared-memory">
+                        <div class="queue-title">
+                            <span><i class="fas fa-memory"></i> 共享内存缓冲区 (容量: 5)</span>
+                        </div>
+                        <div id="memoryContainer">
+                            <!-- 内存单元格将由JavaScript动态生成 -->
+                        </div>
+                    </div>
+                    
+                    <!-- 消息历史 -->
+                    <div class="message-history" id="messageHistory">
+                        <div class="message-item">
+                            <div class="message-icon">
+                                <i class="fas fa-info-circle"></i>
+                            </div>
+                            <div class="message-content">
+                                <div class="message-header">
+                                    <span class="message-sender">系统</span>
+                                    <span class="message-time">刚刚</span>
+                                </div>
+                                <div class="message-text">等待操作开始...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // DOM元素
+        const createPairBtn = document.getElementById('createPairBtn');
+        const simulateBtn = document.getElementById('simulateBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const refreshBtn = document.getElementById('refreshBtn');
+        const sendMessageBtn = document.getElementById('sendMessageBtn');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const resultArea = document.getElementById('resultArea');
+        const moduleStatus = document.getElementById('moduleStatus');
+        
+        // 状态显示元素
+        const processCount = document.getElementById('processCount');
+        const messageCount = document.getElementById('messageCount');
+        const queueSize = document.getElementById('queueSize');
+        const memoryUsage = document.getElementById('memoryUsage');
+        const queueUsage = document.getElementById('queueUsage');
+        const producerStatus = document.getElementById('producerStatus');
+        const consumerStatus = document.getElementById('consumerStatus');
+        const queueContainer = document.getElementById('queueContainer');
+        const memoryContainer = document.getElementById('memoryContainer');
+        const messageHistory = document.getElementById('messageHistory');
+        const messageBubble = document.getElementById('messageBubble');
+        const messageFlow = document.getElementById('messageFlow');
+        
+        // 状态变量
+        let isProcessing = false;
+        let animationInterval = null;
+        
+        // 显示/隐藏加载指示器
+        function showLoading(show) {
+            if (show) {
+                loadingIndicator.classList.add('active');
+                moduleStatus.textContent = '处理中...';
+                moduleStatus.style.color = '#FF9800';
+                isProcessing = true;
+                disableButtons(true);
+            } else {
+                loadingIndicator.classList.remove('active');
+                moduleStatus.textContent = '就绪';
+                moduleStatus.style.color = '#6c757d';
+                isProcessing = false;
+                disableButtons(false);
+            }
+        }
+        
+        // 启用/禁用按钮
+        function disableButtons(disabled) {
+            const buttons = [createPairBtn, simulateBtn, clearBtn, refreshBtn, sendMessageBtn];
+            buttons.forEach(btn => {
+                btn.disabled = disabled;
+            });
+        }
+        
+        // API调用函数
+        async function callApi(url, method = 'GET', data = null) {
+            showLoading(true);
+            
+            try {
+                console.log(`调用API: ${method} ${url}`);
+                
+                const options = {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                };
+                
+                if (data) {
+                    options.body = JSON.stringify(data);
+                }
+                
+                const response = await fetch(url, options);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP错误: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('API响应:', result);
+                
+                showLoading(false);
+                return result;
+            } catch (error) {
+                console.error('API调用失败:', error);
+                showLoading(false);
+                
+                resultArea.textContent = `错误: ${error.message}\n请检查服务器是否正常运行。`;
+                resultArea.style.color = '#f44336';
+                
+                return {
+                    success: false,
+                    error: error.message
+                };
+            }
+        }
+        
+        // 创建生产者-消费者进程对
+        async function createIPCPair() {
+            if (isProcessing) return;
+            
+            resultArea.textContent = '正在创建生产者-消费者进程对...';
+            resultArea.style.color = '#333';
+            
+            const result = await callApi('/api/module2/create-pair', 'POST');
+            
+            if (result.success) {
+                resultArea.textContent = `✅ ${result.message}\n\n进程列表:\n${JSON.stringify(result.processes, null, 2)}`;
+                resultArea.style.color = '#4CAF50';
+                
+                // 更新状态
+                await updateIPCStatus();
+            } else {
+                resultArea.textContent = `❌ 创建失败: ${result.error || '未知错误'}`;
+                resultArea.style.color = '#f44336';
+            }
+        }
+        
+        // 模拟生产者-消费者交互
+        async function simulateProducerConsumer() {
+            if (isProcessing) return;
+            
+            resultArea.textContent = '正在模拟生产者-消费者交互...';
+            resultArea.style.color = '#333';
+            
+            // 首先确保有进程对
+            const status = await callApi('/api/module2/status');
+            if (!status.success || status.processes.length < 2) {
+                // 如果没有进程对，先创建
+                await createIPCPair();
+            }
+            
+            // 模拟5次交互
+            for (let i = 0; i < 5; i++) {
+                if (i > 0) await new Promise(resolve => setTimeout(resolve, 500));
+                
+                // 更新生产者状态
+                producerStatus.textContent = '生产中...';
+                document.getElementById('producerProcess').style.opacity = '0.8';
+                
+                // 发送消息
+                const sender = 1; // 生产者
+                const receiver = 2; // 消费者
+                const message = `产品-${i+1}-${Math.floor(Math.random() * 1000)}`;
+                
+                // 显示消息动画
+                showMessageAnimation(message);
+                
+                const result = await callApi('/api/module2/send-message', 'POST', {
+                    sender: sender,
+                    receiver: receiver,
+                    message: message
+                });
+                
+                if (result.success) {
+                    // 更新消费者状态
+                    consumerStatus.textContent = '消费中...';
+                    document.getElementById('consumerProcess').style.opacity = '0.8';
+                    
+                    // 短暂延迟后恢复状态
+                    setTimeout(() => {
+                        producerStatus.textContent = '等待中';
+                        consumerStatus.textContent = '等待中';
+                        document.getElementById('producerProcess').style.opacity = '1';
+                        document.getElementById('consumerProcess').style.opacity = '1';
+                    }, 300);
+                    
+                    // 更新状态显示
+                    await updateIPCStatus();
+                }
+            }
+            
+            resultArea.textContent = '✅ 生产者-消费者模拟完成！';
+            resultArea.style.color = '#4CAF50';
+        }
+        
+        // 显示消息动画
+        function showMessageAnimation(message) {
+            // 显示消息气泡
+            messageBubble.textContent = message;
+            messageBubble.style.display = 'block';
+            
+            // 3秒后隐藏
+            setTimeout(() => {
+                messageBubble.style.display = 'none';
+            }, 2000);
+        }
+        
+        // 清空所有消息
+        async function clearMessages() {
+            if (isProcessing) return;
+            
+            if (!confirm('确定要清空所有消息吗？此操作不可撤销。')) {
+                return;
+            }
+            
+            resultArea.textContent = '正在清空所有消息...';
+            resultArea.style.color = '#333';
+            
+            const result = await callApi('/api/module2/clear-messages', 'POST');
+            
+            if (result.success) {
+                resultArea.textContent = `✅ ${result.message}`;
+                resultArea.style.color = '#4CAF50';
+                
+                // 更新状态
+                await updateIPCStatus();
+            } else {
+                resultArea.textContent = `❌ 清空失败: ${result.error || '未知错误'}`;
+                resultArea.style.color = '#f44336';
+            }
+        }
+        
+        // 发送消息
+        async function sendMessage() {
+            if (isProcessing) return;
+            
+            const sender = document.getElementById('senderSelect').value;
+            const receiver = document.getElementById('receiverSelect').value;
+            const messageInput = document.getElementById('messageInput');
+            const message = messageInput.value.trim();
+            
+            if (!message) {
+                alert('请输入消息内容！');
+                messageInput.focus();
+                return;
+            }
+            
+            resultArea.textContent = `正在发送消息: ${message}`;
+            resultArea.style.color = '#333';
+            
+            // 显示消息动画
+            showMessageAnimation(message);
+            
+            const result = await callApi('/api/module2/send-message', 'POST', {
+                sender: sender,
+                receiver: receiver,
+                message: message
+            });
+            
+            if (result.success) {
+                resultArea.textContent = `✅ 消息发送成功！\n\n发送方: ${result.sender}\n接收方: ${result.receiver}\n消息内容: ${result.content}\n队列大小: ${result.queue_size}\n共享内存: ${JSON.stringify(result.shared_memory, null, 2)}`;
+                resultArea.style.color = '#4CAF50';
+                
+                // 清空输入框
+                messageInput.value = '';
+                
+                // 更新状态
+                await updateIPCStatus();
+            } else {
+                resultArea.textContent = `❌ 发送失败: ${result.error || '未知错误'}`;
+                resultArea.style.color = '#f44336';
+            }
+        }
+        
+        // 更新IPC状态
+        async function updateIPCStatus() {
+            try {
+                const status = await callApi('/api/module2/status');
+                
+                if (status.success) {
+                    // 更新统计信息
+                    processCount.textContent = status.processes?.length || 0;
+                    messageCount.textContent = status.message_count || 0;
+                    queueSize.textContent = `${status.queue_size || 0}/${status.max_queue_size || 10}`;
+                    
+                    const queuePercent = status.queue_usage_percent || 0;
+                    queueUsage.textContent = `${queuePercent.toFixed(1)}% 使用率`;
+                    
+                    // 更新共享内存
+                    if (status.shared_memory) {
+                        const memorySize = status.shared_memory.size || 5;
+                        const memoryContent = status.shared_memory.content || [];
+                        memoryUsage.textContent = `${memoryContent.length}/${memorySize}`;
+                        
+                        // 更新共享内存可视化
+                        updateMemoryVisualization(memorySize, memoryContent);
+                    }
+                    
+                    // 更新消息队列可视化
+                    updateQueueVisualization(status.queue_status || []);
+                    
+                    // 更新消息历史
+                    updateMessageHistory(status.recent_messages || []);
+                    
+                    // 更新进程状态
+                    if (status.processes && status.processes.length >= 2) {
+                        const producer = status.processes.find(p => p.pid === 1);
+                        const consumer = status.processes.find(p => p.pid === 2);
+                        
+                        if (producer) {
+                            producerStatus.textContent = producer.status || '等待中';
+                        }
+                        if (consumer) {
+                            consumerStatus.textContent = consumer.status || '等待中';
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('更新IPC状态失败:', error);
+            }
+        }
+        
+        // 更新共享内存可视化
+        function updateMemoryVisualization(size, content) {
+            memoryContainer.innerHTML = '';
+            
+            for (let i = 0; i < size; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'memory-cell';
+                
+                if (i < content.length) {
+                    cell.classList.add('filled');
+                    cell.textContent = content[i].message?.substring(0, 5) || '数据';
+                    cell.title = `来自: ${content[i].from}\n内容: ${content[i].message}`;
+                } else {
+                    cell.textContent = '空';
+                }
+                
+                memoryContainer.appendChild(cell);
+            }
+        }
+        
+        // 更新消息队列可视化
+        function updateQueueVisualization(queueStatus) {
+            queueContainer.innerHTML = '';
+            
+            if (queueStatus.length === 0) {
+                const emptyItem = document.createElement('div');
+                emptyItem.className = 'queue-item empty';
+                emptyItem.textContent = '队列为空';
+                queueContainer.appendChild(emptyItem);
+                return;
+            }
+            
+            queueStatus.forEach((item, index) => {
+                const queueItem = document.createElement('div');
+                queueItem.className = 'queue-item';
+                queueItem.innerHTML = `
+                    <i class="fas fa-envelope"></i>
+                    <span>${item.content}</span>
+                `;
+                queueItem.title = `发送方: ${item.sender}\n接收方: ${item.receiver}\n状态: ${item.delivered ? '已送达' : '传输中'}`;
+                queueContainer.appendChild(queueItem);
+            });
+        }
+        
+        // 更新消息历史
+        function updateMessageHistory(messages) {
+            messageHistory.innerHTML = '';
+            
+            if (messages.length === 0) {
+                const emptyMessage = document.createElement('div');
+                emptyMessage.className = 'message-item';
+                emptyMessage.innerHTML = `
+                    <div class="message-icon">
+                        <i class="fas fa-info-circle"></i>
+                    </div>
+                    <div class="message-content">
+                        <div class="message-header">
+                            <span class="message-sender">系统</span>
+                            <span class="message-time">刚刚</span>
+                        </div>
+                        <div class="message-text">暂无消息记录</div>
+                    </div>
+                `;
+                messageHistory.appendChild(emptyMessage);
+                return;
+            }
+            
+            // 按时间戳排序（最新的在前）
+            messages.sort((a, b) => b.timestamp - a.timestamp);
+            
+            messages.forEach(msg => {
+                const messageItem = document.createElement('div');
+                messageItem.className = 'message-item';
+                
+                const time = new Date(msg.timestamp * 1000);
+                const timeString = time.toLocaleTimeString();
+                
+                messageItem.innerHTML = `
+                    <div class="message-icon">
+                        <i class="fas fa-envelope${msg.delivered ? '-open' : ''}"></i>
+                    </div>
+                    <div class="message-content">
+                        <div class="message-header">
+                            <span class="message-sender">${msg.sender} → ${msg.receiver}</span>
+                            <span class="message-time">${timeString}</span>
+                        </div>
+                        <div class="message-text">${msg.content}</div>
+                    </div>
+                `;
+                
+                messageHistory.appendChild(messageItem);
+            });
+        }
+        
+        // 绑定按钮事件
+        createPairBtn.addEventListener('click', createIPCPair);
+        simulateBtn.addEventListener('click', simulateProducerConsumer);
+        clearBtn.addEventListener('click', clearMessages);
+        refreshBtn.addEventListener('click', updateIPCStatus);
+        sendMessageBtn.addEventListener('click', sendMessage);
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('IPC模块页面加载完成');
+            
+            // 初始加载状态
+            updateIPCStatus();
+            
+            // 每10秒自动刷新一次状态
+            setInterval(updateIPCStatus, 10000);
+            
+            // 初始化共享内存可视化
+            updateMemoryVisualization(5, []);
+        });
+    </script>
+</body>
+</html>
