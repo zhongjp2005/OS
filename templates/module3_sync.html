@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模块3：进程同步机制演示</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* 基础样式 - 与模块2保持一致 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            min-height: 100vh;
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px 0;
+        }
+        
+        .header {
+            background: linear-gradient(to right, #FF9800, #FFC107);
+            color: white;
+            padding: 25px 0;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .header-icon {
+            font-size: 2.5rem;
+        }
+        
+        .header-text h1 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+        }
+        
+        .header-text p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+        
+        .back-btn {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 20px;
+            border-radius: 50px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .back-btn:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        /* 标签页样式 */
+        .tabs {
+            display: flex;
+            background-color: #f8f9fa;
+            border-radius: 8px 8px 0 0;
+            overflow: hidden;
+            margin-bottom: 0;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 18px 20px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .tab:hover {
+            background-color: #e9ecef;
+        }
+        
+        .tab.active {
+            color: #FF9800;
+            border-bottom-color: #FF9800;
+            background-color: white;
+        }
+        
+        .tab-content {
+            display: none;
+            background-color: white;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            margin-bottom: 25px;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* 控制面板 */
+        .control-panel {
+            padding: 25px;
+            border-bottom: 1px solid #eaeaea;
+        }
+        
+        .problem-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(to right, #FF9800, #FFC107);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(to right, #2196F3, #03A9F4);
+            color: white;
+        }
+        
+        .btn-success {
+            background: linear-gradient(to right, #4CAF50, #8BC34A);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(to right, #f44336, #E91E63);
+            color: white;
+        }
+        
+        .btn-warning {
+            background: linear-gradient(to right, #9C27B0, #E91E63);
+            color: white;
+        }
+        
+        .process-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eaeaea;
+        }
+        
+        .process-btn {
+            padding: 10px 15px;
+            background-color: #e9ecef;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .process-btn:hover:not(:disabled) {
+            background-color: #dee2e6;
+        }
+        
+        .process-btn.producer {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .process-btn.consumer {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .process-btn.reader {
+            background-color: #e2d9f3;
+            color: #4a2d7c;
+        }
+        
+        .process-btn.writer {
+            background-color: #ffeaa7;
+            color: #8a6d3b;
+        }
+        
+        .process-btn.philosopher {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        /* 内容区域 */
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            padding: 25px;
+        }
+        
+        @media (max-width: 1200px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .panel {
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .panel-header {
+            font-weight: 600;
+            font-size: 1.2rem;
+            color: #495057;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        /* 信号量面板 */
+        .semaphore-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .semaphore-card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+            border-left: 4px solid #FF9800;
+        }
+        
+        .semaphore-name {
+            font-weight: 600;
+            color: #495057;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .semaphore-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-align: center;
+            color: #FF9800;
+            margin: 15px 0;
+        }
+        
+        .semaphore-queue {
+            margin-top: 15px;
+        }
+        
+        .queue-title {
+            font-size: 0.9rem;
+            color: #6c757d;
+            margin-bottom: 8px;
+        }
+        
+        .queue-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            min-height: 30px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+        }
+        
+        .queue-item {
+            background-color: #6c757d;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+        
+        .queue-item.empty {
+            background-color: #e9ecef;
+            color: #6c757d;
+            font-style: italic;
+        }
+        
+        /* 进程面板 */
+        .process-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .process-card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+            border-left: 4px solid #2196F3;
+        }
+        
+        .process-card.producer { border-left-color: #4CAF50; }
+        .process-card.consumer { border-left-color: #2196F3; }
+        .process-card.reader { border-left-color: #9C27B0; }
+        .process-card.writer { border-left-color: #FF9800; }
+        .process-card.philosopher { border-left-color: #F44336; }
+        
+        .process-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .process-name {
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .process-type {
+            font-size: 0.8rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background-color: #e9ecef;
+            color: #495057;
+        }
+        
+        .process-state {
+            text-align: center;
+            padding: 6px 0;
+            border-radius: 4px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        
+        .state-ready { background-color: #d4edda; color: #155724; }
+        .state-running { background-color: #cce5ff; color: #004085; }
+        .state-blocked { background-color: #fff3cd; color: #856404; }
+        .state-terminated { background-color: #f8d7da; color: #721c24; }
+        
+        .process-progress {
+            margin-top: 15px;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background-color: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background-color: #4CAF50;
+            transition: width 0.3s ease;
+        }
+        
+        .progress-text {
+            font-size: 0.8rem;
+            color: #6c757d;
+            margin-top: 5px;
+            text-align: center;
+        }
+        
+        /* 问题状态面板 */
+        .problem-state {
+            margin-top: 20px;
+        }
+        
+        .state-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .state-card {
+            background-color: white;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .state-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .state-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+        
+        /* 缓冲区/数据可视化 */
+        .buffer-visualization {
+            margin-top: 20px;
+        }
+        
+        .buffer-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #495057;
+        }
+        
+        .buffer-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            min-height: 80px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border: 1px dashed #ced4da;
+        }
+        
+        .buffer-item {
+            background: linear-gradient(to right, #4CAF50, #8BC34A);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-weight: 600;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .buffer-item.empty {
+            background-color: #e9ecef;
+            color: #6c757d;
+            font-style: italic;
+        }
+        
+        /* 哲学家餐桌可视化 */
+        .table-container {
+            position: relative;
+            width: 400px;
+            height: 400px;
+            margin: 0 auto;
+        }
+        
+        .dining-table {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            background-color: #8B4513;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .philosopher-seat {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .philosopher-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: white;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .fork {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background-color: #6c757d;
+            border-radius: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.8rem;
+        }
+        
+        /* 操作日志 */
+        .operation-log {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        
+        .log-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eaeaea;
+            font-size: 0.9rem;
+        }
+        
+        .log-item:last-child {
+            border-bottom: none;
+        }
+        
+        .log-time {
+            color: #6c757d;
+            font-size: 0.8rem;
+            margin-bottom: 3px;
+        }
+        
+        .log-content {
+            color: #495057;
+        }
+        
+        /* 加载指示器 */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(255, 152, 0, 0.3);
+            border-radius: 50%;
+            border-top-color: #FF9800;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        /* 速度控制 */
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .speed-slider {
+            flex: 1;
+            height: 8px;
+            -webkit-appearance: none;
+            appearance: none;
+            background-color: #e9ecef;
+            border-radius: 4px;
+            outline: none;
+        }
+        
+        .speed-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background-color: #FF9800;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .speed-value {
+            font-weight: 600;
+            color: #FF9800;
+            min-width: 40px;
+        }
+        
+        /* 死锁警告 */
+        .deadlock-warning {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="header-title">
+                    <div class="header-icon">
+                        <i class="fas fa-lock"></i>
+                    </div>
+                    <div class="header-text">
+                        <h1>模块3：进程同步机制演示</h1>
+                        <p>信号量 | P/V操作 | 经典同步问题</p>
+                    </div>
+                </div>
+                <a href="/" class="back-btn">
+                    <i class="fas fa-arrow-left"></i> 返回主界面
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <!-- 标签页 -->
+        <div class="tabs">
+            <div class="tab active" data-tab="producer-consumer">
+                <i class="fas fa-industry"></i> 生产者-消费者问题
+            </div>
+            <div class="tab" data-tab="reader-writer">
+                <i class="fas fa-book-reader"></i> 读者-写者问题
+            </div>
+            <div class="tab" data-tab="dining-philosophers">
+                <i class="fas fa-utensils"></i> 哲学家就餐问题
+            </div>
+        </div>
+        
+        <!-- 生产者-消费者问题 -->
+        <div class="tab-content active" id="producer-consumer">
+            <div class="control-panel">
+                <div class="problem-controls">
+                    <button class="btn btn-primary" id="setupProducerConsumer">
+                        <i class="fas fa-cogs"></i> 初始化生产者-消费者问题
+                    </button>
+                    <button class="btn btn-secondary" id="autoStepProducer">
+                        <i class="fas fa-play"></i> 自动执行一步
+                    </button>
+                    <button class="btn btn-danger" id="resetProducerConsumer">
+                        <i class="fas fa-redo"></i> 重置
+                    </button>
+                </div>
+                
+                <div class="process-controls" id="producerConsumerControls">
+                    <!-- 进程控制按钮将通过JavaScript动态生成 -->
+                    <p style="color: #6c757d; font-style: italic;">请先初始化问题...</p>
+                </div>
+            </div>
+            
+            <div class="content">
+                <!-- 左侧：信号量和进程状态 -->
+                <div>
+                    <!-- 信号量状态 -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <i class="fas fa-traffic-light"></i> 信号量状态
+                        </div>
+                        <div class="semaphore-grid" id="producerConsumerSemaphores">
+                            <!-- 信号量卡片将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                    
+                    <!-- 进程状态 -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <i class="fas fa-tasks"></i> 进程状态
+                        </div>
+                        <div class="process-grid" id="producerConsumerProcesses">
+                            <!-- 进程卡片将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 右侧：缓冲区和操作日志 -->
+                <div>
+                    <!-- 缓冲区状态 -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <i class="fas fa-box"></i> 缓冲区状态 (容量: 5)
+                        </div>
+                        <div class="state-grid">
+                            <div class="state-card">
+                                <div class="state-value" id="producedCount">0</div>
+                                <div class="state-label">生产总数</div>
+                            </div>
+                            <div class="state-card">
+                                <div class="state-value" id="consumedCount">0</div>
+                                <div class="state-label">消费总数</div>
+                            </div>
+                            <div class="state-card">
+                                <div class="state-value" id="bufferSize">0/5</div>
+                                <div class="state-label">缓冲区使用</div>
+                            </div>
+                        </div>
+                        
+                        <div class="buffer-visualization">
+                            <div class="buffer-title">缓冲区内容：</div>
+                            <div class="buffer-container" id="producerConsumerBuffer">
+                                <div class="buffer-item empty">缓冲区为空</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 操作日志 -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <i class="fas fa-history"></i> 操作日志
+                        </div>
+                        <div class="operation-log" id="producerConsumerLog">
+                            <div class="log-item">
+                                <div class="log-time">等待操作...</div>
+                                <div class="log-content">请初始化问题并开始操作</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 读者-写者问题 -->
+        <div class="tab-content" id="reader-writer">
+            <div class="control-panel">
+                <div class="problem-controls">
+                    <button class="btn btn-primary" id="setupReaderWriter">
+                        <i class="fas fa-cogs"></i> 初始化读者-写者问题
+                    </button>
+                    <button class="btn btn-secondary" id="autoStepReaderWriter">
+                        <i class="fas fa-play"></i> 自动执行一步
+                    </button>
+                    <button class="btn btn-danger" id="resetReaderWriter">
+                        <i class="fas fa-redo"></i> 重置
+                    </button>
+                </div>
+                
+                <div class="process-controls" id="readerWriterControls">
+                    <!-- 进程控制按钮将通过JavaScript动态生成 -->
+                    <p style="color: #6c757d; font-style: italic;">请先初始化问题...</p>
+                </div>
+            </div>
+            
+            <div class="content">
+                <!-- 左侧：信号量和进程状态 -->
+                <div>
+                    <!-- 信号量状态 -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <i class="fas fa-traffic-light"></i> 信号量状态
+                        </div>
+                        <div class="semaphore-grid" id="readerWriterSemaphores">
+                            <!-- 信号量卡片将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                    
+                    <!-- 进程状态 -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <i class="fas fa-tasks"></i> 进程状态
+                        </div>
+                        <div class="process-grid" id="readerWriterProcesses">
+                            <!-- 进程卡片将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 右侧：数据状态和操作日志 -->
+                <div>
+                    <!-- 数据状态 -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <i class="fas fa-database"></i> 共享数据状态
+                        </div>
+                        <div class="state-grid">
+                            <div class="state-card">
+                                <div class="state-value" id="readCount">0</div>
+                                <div class="state-label">读者计数</div>
+                            </div>
+                            <div class="state-card">
+                                <div class="state-value" id="readOps">0</div>
+                                <div class="state-label">读取次数</div>
+                            </div>
+                            <div class="state-card">
+                                <div class="state-value" id="writeOps">0</div>
+                                <div class="state-label">写入次数</div>
+                            </div>
+                        </div>
+                        
+                        <div class="buffer-visualization" style="margin-top: 20px;">
+                            <div class="buffer-title">当前数据：</div>
+                            <div style="padding: 20px; background-color: #e9ecef; border-radius: 8px; font-family: monospace; font-size: 1.2rem;">
+                                <span id="sharedData">未初始化</span>
+                            </div>
+                        </div>
+                        
+                        <div class="buffer-visualization" style="margin-top: 20px;">
+                            <div class="buffer-title">活跃读者：</div>
+                            <div class="buffer-container" id="activeReaders">
+                                <div class="buffer-item empty">无活跃读者</div>
+                            </div>
+                        </div>
+                        
+                        <div class="buffer-visualization" style="margin-top: 20px;">
+                            <div class="buffer-title">活跃写者：</div>
+                            <div class="buffer-container" id="activeWriter">
+                                <div class="buffer-item empty">无活跃写者</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 操作日志 -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <i class="fas fa-history"></i> 操作日志
+                        </div>
+                        <div class="operation-log" id="readerWriterLog">
+                            <div class="log-item">
+                                <div class="log-time">等待操作...</div>
+                                <div class="log-content">请初始化问题并开始操作</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 哲学家就餐问题 -->
+        <div class="tab-content" id="dining-philosophers">
+            <div class="control-panel">
+                <div class="problem-controls">
+                    <button class="btn btn-primary" id="setupDiningPhilosophers">
+                        <i class="fas fa-cogs"></i> 初始化哲学家就餐问题
+                    </button>
+                    <button class="btn btn-secondary" id="autoStepPhilosophers">
+                        <i class="fas fa-play"></i> 自动执行一步
+                    </button>
+                    <button class="btn btn-danger" id="resetPhilosophers">
+                        <i class="fas fa-redo"></i> 重置
+                    </button>
+                </div>
+                
+                <div class="process-controls" id="philosopherControls">
+                    <!-- 进程控制按钮将通过JavaScript动态生成 -->
+                    <p style="color: #6c757d; font-style: italic;">请先初始化问题...</p>
+                </div>
+                
+                <!-- 死锁警告 -->
+                <div class="deadlock-warning" id="deadlockWarning" style="display: none;">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <div>
+                        <strong>死锁警告！</strong>
+                        <p>检测到可能的死锁状态。多个哲学家在等待叉子，可能导致系统无法继续执行。</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="content">
+                <!-- 左侧：哲学家餐桌可视化 -->
+                <div>
+                    <div class="panel">
+                        <div class="panel-header">
+                            <i class="fas fa-utensils"></i> 哲学家餐桌
+                        </div>
+                        <div class="table-container" id="diningTable">
+                            <!-- 餐桌可视化将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                    
+                    <!-- 哲学家状态 -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <i class="fas fa-user-friends"></i> 哲学家状态
+                        </div>
+                        <div class="process-grid" id="philosopherProcesses">
+                            <!-- 哲学家卡片将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 右侧：信号量和状态统计 -->
+                <div>
+                    <!-- 叉子（信号量）状态 -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <i class="fas fa-traffic-light"></i> 叉子（信号量）状态
+                        </div>
+                        <div class="semaphore-grid" id="philosopherSemaphores">
+                            <!-- 信号量卡片将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                    
+                    <!-- 状态统计 -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <i class="fas fa-chart-bar"></i> 状态统计
+                        </div>
+                        <div class="state-grid">
+                            <div class="state-card">
+                                <div class="state-value" id="thinkingCount">5</div>
+                                <div class="state-label">思考中</div>
+                            </div>
+                            <div class="state-card">
+                                <div class="state-value" id="eatingCount">0</div>
+                                <div class="state-label">进餐中</div>
+                            </div>
+                            <div class="state-card">
+                                <div class="state-value" id="hungryCount">0</div>
+                                <div class="state-label">饥饿中</div>
+                            </div>
+                            <div class="state-card">
+                                <div class="state-value" id="totalMeals">0</div>
+                                <div class="state-label">总进餐次数</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 操作日志 -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <i class="fas fa-history"></i> 操作日志
+                        </div>
+                        <div class="operation-log" id="philosopherLog">
+                            <div class="log-item">
+                                <div class="log-time">等待操作...</div>
+                                <div class="log-content">请初始化问题并开始操作</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 通用控制 -->
+        <div class="panel">
+            <div class="panel-header">
+                <i class="fas fa-sliders-h"></i> 模拟控制
+            </div>
+            <div class="control-panel">
+                <div class="speed-control">
+                    <span>模拟速度：</span>
+                    <input type="range" min="0.1" max="5" step="0.1" value="1" class="speed-slider" id="speedSlider">
+                    <span class="speed-value" id="speedValue">1.0x</span>
+                </div>
+                
+                <div style="margin-top: 20px; text-align: center;">
+                    <button class="btn btn-warning" id="refreshStatus">
+                        <i class="fas fa-sync-alt"></i> 刷新状态
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 加载指示器 -->
+        <div class="loading" id="loadingIndicator">
+            <div class="loading-spinner"></div>
+            <p>处理中，请稍候...</p>
+        </div>
+    </div>
+    
+    <script>
+        // 全局变量
+        let currentTab = 'producer-consumer';
+        let isProcessing = false;
+        
+        // DOM元素
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        
+        // 标签页切换
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const tabId = this.getAttribute('data-tab');
+                
+                // 更新标签页状态
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                
+                // 更新内容显示
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                document.getElementById(tabId).classList.add('active');
+                
+                currentTab = tabId;
+                
+                // 刷新当前标签页的状态
+                refreshStatus();
+            });
+        });
+        
+        // 显示/隐藏加载指示器
+        function showLoading(show) {
+            if (show) {
+                loadingIndicator.classList.add('active');
+                disableButtons(true);
+            } else {
+                loadingIndicator.classList.remove('active');
+                disableButtons(false);
+            }
+        }
+        
+        // 启用/禁用按钮
+        function disableButtons(disabled) {
+            const buttons = document.querySelectorAll('.btn, .process-btn');
+            buttons.forEach(btn => {
+                btn.disabled = disabled;
+            });
+        }
+        
+        // API调用函数
+        async function callApi(url, method = 'GET', data = null) {
+            showLoading(true);
+            
+            try {
+                console.log(`调用API: ${method} ${url}`);
+                
+                const options = {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                };
+                
+                if (data) {
+                    options.body = JSON.stringify(data);
+                }
+                
+                const response = await fetch(url, options);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP错误: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                console.log('API响应:', result);
+                
+                showLoading(false);
+                return result;
+            } catch (error) {
+                console.error('API调用失败:', error);
+                showLoading(false);
+                
+                alert(`错误: ${error.message}\n请检查服务器是否正常运行。`);
+                
+                return {
+                    success: false,
+                    error: error.message
+                };
+            }
+        }
+        
+        // ==================== 生产者-消费者问题 ====================
+        
+        // 初始化生产者-消费者问题
+        document.getElementById('setupProducerConsumer').addEventListener('click', async function() {
+            const result = await callApi('/api/module3/setup-producer-consumer', 'POST');
+            
+            if (result.success) {
+                alert('生产者-消费者问题初始化完成！');
+                updateProducerConsumerUI(result);
+            } else {
+                alert(`初始化失败: ${result.error}`);
+            }
+        });
+        
+        // 自动执行一步
+        document.getElementById('autoStepProducer').addEventListener('click', async function() {
+            const result = await callApi('/api/module3/auto-step', 'POST', {
+                problem_type: 'producer_consumer'
+            });
+            
+            if (result.success) {
+                updateProducerConsumerUI(result);
+            } else {
+                alert(`执行失败: ${result.error}`);
+            }
+        });
+        
+        // 重置
+        document.getElementById('resetProducerConsumer').addEventListener('click', async function() {
+            if (!confirm('确定要重置生产者-消费者问题吗？当前状态将丢失。')) {
+                return;
+            }
+            
+            const result = await callApi('/api/module3/reset', 'POST');
+            
+            if (result.success) {
+                alert('问题已重置！');
+                updateProducerConsumerUI(result);
+            } else {
+                alert(`重置失败: ${result.error}`);
+            }
+        });
+        
+        // 更新生产者-消费者UI
+        function updateProducerConsumerUI(data) {
+            // 更新信号量显示
+            const semaphoreContainer = document.getElementById('producerConsumerSemaphores');
+            semaphoreContainer.innerHTML = '';
+            
+            if (data.semaphores) {
+                for (const [name, semaphore] of Object.entries(data.semaphores)) {
+                    const semaphoreCard = document.createElement('div');
+                    semaphoreCard.className = 'semaphore-card';
+                    
+                    let waitingQueueHTML = '';
+                    if (semaphore.waiting_queue && semaphore.waiting_queue.length > 0) {
+                        semaphore.waiting_queue.forEach(pid => {
+                            waitingQueueHTML += `<div class="queue-item">进程${pid}</div>`;
+                        });
+                    } else {
+                        waitingQueueHTML = '<div class="queue-item empty">等待队列为空</div>';
+                    }
+                    
+                    semaphoreCard.innerHTML = `
+                        <div class="semaphore-name">
+                            <span>${semaphore.name}</span>
+                            <span style="font-size: 0.9rem; color: #6c757d;">${name}</span>
+                        </div>
+                        <div class="semaphore-value">${semaphore.value}</div>
+                        <div class="semaphore-queue">
+                            <div class="queue-title">等待队列：</div>
+                            <div class="queue-items">${waitingQueueHTML}</div>
+                        </div>
+                    `;
+                    
+                    semaphoreContainer.appendChild(semaphoreCard);
+                }
+            }
+            
+            // 更新进程显示
+            const processContainer = document.getElementById('producerConsumerProcesses');
+            processContainer.innerHTML = '';
+            
+            if (data.processes) {
+                data.processes.forEach(process => {
+                    const processCard = document.createElement('div');
+                    processCard.className = `process-card ${process.type}`;
+                    
+                    const stateClass = `state-${process.state}`;
+                    
+                    processCard.innerHTML = `
+                        <div class="process-header">
+                            <div class="process-name">${process.name}</div>
+                            <div class="process-type">${process.type === 'producer' ? '生产者' : '消费者'}</div>
+                        </div>
+                        <div class="process-state ${stateClass}">${process.state}</div>
+                        <div style="font-size: 0.9rem; color: #6c757d; margin-bottom: 10px;">
+                            <i class="fas fa-cog"></i> ${process.current_operation || '无操作'}
+                        </div>
+                        <div class="process-progress">
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${process.progress}%"></div>
+                            </div>
+                            <div class="progress-text">进度: ${process.progress}%</div>
+                        </div>
+                    `;
+                    
+                    processContainer.appendChild(processCard);
+                });
+            }
+            
+            // 更新控制按钮
+            const controlsContainer = document.getElementById('producerConsumerControls');
+            controlsContainer.innerHTML = '';
+            
+            if (data.processes) {
+                data.processes.forEach(process => {
+                    const button = document.createElement('button');
+                    button.className = `process-btn ${process.type}`;
+                    button.innerHTML = `
+                        <i class="fas fa-${process.type === 'producer' ? 'industry' : 'shopping-cart'}"></i>
+                        ${process.name} (${process.type === 'producer' ? '生产' : '消费'})
+                    `;
+                    
+                    button.addEventListener('click', async () => {
+                        let result;
+                        if (process.type === 'producer') {
+                            result = await callApi(`/api/module3/producer-operation/${process.pid}`, 'POST');
+                        } else {
+                            result = await callApi(`/api/module3/consumer-operation/${process.pid}`, 'POST');
+                        }
+                        
+                        if (result.success) {
+                            updateProducerConsumerUI(result);
+                        }
+                    });
+                    
+                    controlsContainer.appendChild(button);
+                });
+            }
+            
+            // 更新状态统计
+            if (data.problem_state) {
+                document.getElementById('producedCount').textContent = data.problem_state.produced_count || 0;
+                document.getElementById('consumedCount').textContent = data.problem_state.consumed_count || 0;
+                
+                const bufferSize = data.problem_state.buffer ? data.problem_state.buffer.length : 0;
+                const maxSize = data.problem_state.buffer_size || 5;
+                document.getElementById('bufferSize').textContent = `${bufferSize}/${maxSize}`;
+                
+                // 更新缓冲区显示
+                const bufferContainer = document.getElementById('producerConsumerBuffer');
+                bufferContainer.innerHTML = '';
+                
+                if (data.problem_state.buffer && data.problem_state.buffer.length > 0) {
+                    data.problem_state.buffer.forEach(item => {
+                        const bufferItem = document.createElement('div');
+                        bufferItem.className = 'buffer-item';
+                        bufferItem.textContent = item.name;
+                        bufferItem.title = `生产者: ${item.producer}\n时间: ${new Date(item.time * 1000).toLocaleTimeString()}`;
+                        bufferContainer.appendChild(bufferItem);
+                    });
+                } else {
+                    bufferContainer.innerHTML = '<div class="buffer-item empty">缓冲区为空</div>';
+                }
+                
+                // 更新操作日志
+                const logContainer = document.getElementById('producerConsumerLog');
+                logContainer.innerHTML = '';
+                
+                if (data.problem_state.operations && data.problem_state.operations.length > 0) {
+                    // 显示最近10条操作
+                    const recentOps = data.problem_state.operations.slice(-10).reverse();
+                    
+                    recentOps.forEach(op => {
+                        const logItem = document.createElement('div');
+                        logItem.className = 'log-item';
+                        
+                        const time = new Date(op.time * 1000).toLocaleTimeString();
+                        let content = '';
+                        
+                        if (op.type === 'produce') {
+                            content = `${op.process} 生产了 ${op.product} (缓冲区: ${op.buffer_size})`;
+                        } else if (op.type === 'consume') {
+                            content = `${op.process} 消费了 ${op.product} (缓冲区: ${op.buffer_size})`;
+                        }
+                        
+                        logItem.innerHTML = `
+                            <div class="log-time">${time}</div>
+                            <div class="log-content">${content}</div>
+                        `;
+                        
+                        logContainer.appendChild(logItem);
+                    });
+                } else {
+                    logContainer.innerHTML = `
+                        <div class="log-item">
+                            <div class="log-time">暂无操作记录</div>
+                            <div class="log-content">请开始执行操作</div>
+                        </div>
+                    `;
+                }
+            }
+        }
+        
+        // ==================== 读者-写者问题 ====================
+        
+        // 初始化读者-写者问题
+        document.getElementById('setupReaderWriter').addEventListener('click', async function() {
+            const result = await callApi('/api/module3/setup-reader-writer', 'POST');
+            
+            if (result.success) {
+                alert('读者-写者问题初始化完成！');
+                updateReaderWriterUI(result);
+            } else {
+                alert(`初始化失败: ${result.error}`);
+            }
+        });
+        
+        // 自动执行一步
+        document.getElementById('autoStepReaderWriter').addEventListener('click', async function() {
+            const result = await callApi('/api/module3/auto-step', 'POST', {
+                problem_type: 'reader_writer'
+            });
+            
+            if (result.success) {
+                updateReaderWriterUI(result);
+            } else {
+                alert(`执行失败: ${result.error}`);
+            }
+        });
+        
+        // 重置
+        document.getElementById('resetReaderWriter').addEventListener('click', async function() {
+            if (!confirm('确定要重置读者-写者问题吗？当前状态将丢失。')) {
+                return;
+            }
+            
+            const result = await callApi('/api/module3/reset', 'POST');
+            
+            if (result.success) {
+                alert('问题已重置！');
+                updateReaderWriterUI(result);
+            } else {
+                alert(`重置失败: ${result.error}`);
+            }
+        });
+        
+        // 更新读者-写者UI
+        function updateReaderWriterUI(data) {
+            // 更新信号量显示
+            const semaphoreContainer = document.getElementById('readerWriterSemaphores');
+            semaphoreContainer.innerHTML = '';
+            
+            if (data.semaphores) {
+                for (const [name, semaphore] of Object.entries(data.semaphores)) {
+                    const semaphoreCard = document.createElement('div');
+                    semaphoreCard.className = 'semaphore-card';
+                    
+                    let waitingQueueHTML = '';
+                    if (semaphore.waiting_queue && semaphore.waiting_queue.length > 0) {
+                        semaphore.waiting_queue.forEach(pid => {
+                            waitingQueueHTML += `<div class="queue-item">进程${pid}</div>`;
+                        });
+                    } else {
+                        waitingQueueHTML = '<div class="queue-item empty">等待队列为空</div>';
+                    }
+                    
+                    semaphoreCard.innerHTML = `
+                        <div class="semaphore-name">
+                            <span>${semaphore.name}</span>
+                            <span style="font-size: 0.9rem; color: #6c757d;">${name}</span>
+                        </div>
+                        <div class="semaphore-value">${semaphore.value}</div>
+                        <div class="semaphore-queue">
+                            <div class="queue-title">等待队列：</div>
+                            <div class="queue-items">${waitingQueueHTML}</div>
+                        </div>
+                    `;
+                    
+                    semaphoreContainer.appendChild(semaphoreCard);
+                }
+            }
+            
+            // 更新进程显示
+            const processContainer = document.getElementById('readerWriterProcesses');
+            processContainer.innerHTML = '';
+            
+            if (data.processes) {
+                data.processes.forEach(process => {
+                    const processCard = document.createElement('div');
+                    processCard.className = `process-card ${process.type}`;
+                    
+                    const stateClass = `state-${process.state}`;
+                    
+                    processCard.innerHTML = `
+                        <div class="process-header">
+                            <div class="process-name">${process.name}</div>
+                            <div class="process-type">${process.type === 'reader' ? '读者' : '写者'}</div>
+                        </div>
+                        <div class="process-state ${stateClass}">${process.state}</div>
+                        <div style="font-size: 0.9rem; color: #6c757d; margin-bottom: 10px;">
+                            <i class="fas fa-cog"></i> ${process.current_operation || '无操作'}
+                        </div>
+                        <div class="process-progress">
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${process.progress}%"></div>
+                            </div>
+                            <div class="progress-text">进度: ${process.progress}%</div>
+                        </div>
+                    `;
+                    
+                    processContainer.appendChild(processCard);
+                });
+            }
+            
+            // 更新控制按钮
+            const controlsContainer = document.getElementById('readerWriterControls');
+            controlsContainer.innerHTML = '';
+            
+            if (data.processes) {
+                data.processes.forEach(process => {
+                    const button = document.createElement('button');
+                    button.className = `process-btn ${process.type}`;
+                    button.innerHTML = `
+                        <i class="fas fa-${process.type === 'reader' ? 'book-reader' : 'pen'}"></i>
+                        ${process.name} (${process.type === 'reader' ? '读取' : '写入'})
+                    `;
+                    
+                    button.addEventListener('click', async () => {
+                        let result;
+                        if (process.type === 'reader') {
+                            result = await callApi(`/api/module3/reader-operation/${process.pid}`, 'POST');
+                        } else {
+                            result = await callApi(`/api/module3/writer-operation/${process.pid}`, 'POST');
+                        }
+                        
+                        if (result.success) {
+                            updateReaderWriterUI(result);
+                        }
+                    });
+                    
+                    controlsContainer.appendChild(button);
+                });
+            }
+            
+            // 更新状态统计
+            if (data.problem_state) {
+                document.getElementById('readCount').textContent = data.problem_state.read_count || 0;
+                document.getElementById('readOps').textContent = data.problem_state.read_operations || 0;
+                document.getElementById('writeOps').textContent = data.problem_state.write_operations || 0;
+                document.getElementById('sharedData').textContent = data.problem_state.data || '未初始化';
+                
+                // 更新活跃读者
+                const activeReadersContainer = document.getElementById('activeReaders');
+                activeReadersContainer.innerHTML = '';
+                
+                if (data.problem_state.readers_active && data.problem_state.readers_active.length > 0) {
+                    data.problem_state.readers_active.forEach(reader => {
+                        const readerItem = document.createElement('div');
+                        readerItem.className = 'buffer-item';
+                        readerItem.style.backgroundColor = '#9C27B0';
+                        readerItem.textContent = reader;
+                        activeReadersContainer.appendChild(readerItem);
+                    });
+                } else {
+                    activeReadersContainer.innerHTML = '<div class="buffer-item empty">无活跃读者</div>';
+                }
+                
+                // 更新活跃写者
+                const activeWriterContainer = document.getElementById('activeWriter');
+                activeWriterContainer.innerHTML = '';
+                
+                if (data.problem_state.writer_active) {
+                    const writerItem = document.createElement('div');
+                    writerItem.className = 'buffer-item';
+                    writerItem.style.backgroundColor = '#FF9800';
+                    writerItem.textContent = data.problem_state.writer_active;
+                    activeWriterContainer.appendChild(writerItem);
+                } else {
+                    activeWriterContainer.innerHTML = '<div class="buffer-item empty">无活跃写者</div>';
+                }
+                
+                // 更新操作日志
+                const logContainer = document.getElementById('readerWriterLog');
+                logContainer.innerHTML = '';
+                
+                if (data.problem_state.operations && data.problem_state.operations.length > 0) {
+                    // 显示最近10条操作
+                    const recentOps = data.problem_state.operations.slice(-10).reverse();
+                    
+                    recentOps.forEach(op => {
+                        const logItem = document.createElement('div');
+                        logItem.className = 'log-item';
+                        
+                        const time = new Date(op.time * 1000).toLocaleTimeString();
+                        let content = '';
+                        
+                        if (op.type === 'read') {
+                            content = `${op.process} 读取了数据: "${op.data}"`;
+                        } else if (op.type === 'write') {
+                            content = `${op.process} 写入新数据: "${op.new_data}"`;
+                        }
+                        
+                        logItem.innerHTML = `
+                            <div class="log-time">${time}</div>
+                            <div class="log-content">${content}</div>
+                        `;
+                        
+                        logContainer.appendChild(logItem);
+                    });
+                } else {
+                    logContainer.innerHTML = `
+                        <div class="log-item">
+                            <div class="log-time">暂无操作记录</div>
+                            <div class="log-content">请开始执行操作</div>
+                        </div>
+                    `;
+                }
+            }
+        }
+        
+        // ==================== 哲学家就餐问题 ====================
+        
+        // 初始化哲学家就餐问题
+        document.getElementById('setupDiningPhilosophers').addEventListener('click', async function() {
+            const result = await callApi('/api/module3/setup-dining-philosophers', 'POST');
+            
+            if (result.success) {
+                alert('哲学家就餐问题初始化完成！');
+                updatePhilosopherUI(result);
+            } else {
+                alert(`初始化失败: ${result.error}`);
+            }
+        });
+        
+        // 自动执行一步
+        document.getElementById('autoStepPhilosophers').addEventListener('click', async function() {
+            const result = await callApi('/api/module3/auto-step', 'POST', {
+                problem_type: 'dining_philosophers'
+            });
+            
+            if (result.success) {
+                updatePhilosopherUI(result);
+            } else {
+                alert(`执行失败: ${result.error}`);
+            }
+        });
+        
+        // 重置
+        document.getElementById('resetPhilosophers').addEventListener('click', async function() {
+            if (!confirm('确定要重置哲学家就餐问题吗？当前状态将丢失。')) {
+                return;
+            }
+            
+            const result = await callApi('/api/module3/reset', 'POST');
+            
+            if (result.success) {
+                alert('问题已重置！');
+                updatePhilosopherUI(result);
+            } else {
+                alert(`重置失败: ${result.error}`);
+            }
+        });
+        
+        // 更新哲学家UI
+        function updatePhilosopherUI(data) {
+            // 更新餐桌可视化
+            const tableContainer = document.getElementById('diningTable');
+            tableContainer.innerHTML = '';
+            
+            // 创建餐桌
+            const diningTable = document.createElement('div');
+            diningTable.className = 'dining-table';
+            diningTable.textContent = '餐桌';
+            tableContainer.appendChild(diningTable);
+            
+            // 创建哲学家和叉子
+            if (data.problem_state && data.problem_state.philosophers && data.problem_state.forks) {
+                const philosophers = data.problem_state.philosophers;
+                const forks = data.problem_state.forks;
+                
+                // 5个位置的角度
+                const positions = [
+                    { top: '10%', left: '50%', angle: 0 },     // 上方
+                    { top: '30%', left: '85%', angle: 72 },    // 右上
+                    { top: '70%', left: '85%', angle: 144 },   // 右下
+                    { top: '90%', left: '50%', angle: 216 },   // 下方
+                    { top: '70%', left: '15%', angle: 288 }    // 左下
+                ];
+                
+                // 创建哲学家
+                philosophers.forEach((philosopher, index) => {
+                    const position = positions[index];
+                    
+                    // 哲学家座位
+                    const seat = document.createElement('div');
+                    seat.className = 'philosopher-seat';
+                    seat.style.top = position.top;
+                    seat.style.left = position.left;
+                    
+                    // 哲学家图标
+                    const philosopherIcon = document.createElement('div');
+                    philosopherIcon.className = 'philosopher-icon';
+                    
+                    // 根据状态设置颜色
+                    let bgColor = '#6c757d'; // 默认灰色
+                    if (philosopher.state === 'thinking') {
+                        bgColor = '#17a2b8'; // 思考中 - 蓝色
+                    } else if (philosopher.state === 'eating') {
+                        bgColor = '#28a745'; // 进餐中 - 绿色
+                    } else if (philosopher.state === 'hungry') {
+                        bgColor = '#ffc107'; // 饥饿中 - 黄色
+                    }
+                    
+                    philosopherIcon.style.backgroundColor = bgColor;
+                    philosopherIcon.textContent = philosopher.name.charAt(0);
+                    philosopherIcon.title = `${philosopher.name} (${philosopher.state})`;
+                    
+                    seat.appendChild(philosopherIcon);
+                    tableContainer.appendChild(seat);
+                    
+                    // 叉子位置（在两个哲学家中间）
+                    const forkAngle = position.angle + 36; // 偏移36度
+                    const forkRadius = 120; // 叉子距离餐桌中心的距离
+                    const forkTop = 50 + forkRadius * Math.cos(forkAngle * Math.PI / 180) + '%';
+                    const forkLeft = 50 + forkRadius * Math.sin(forkAngle * Math.PI / 180) + '%';
+                    
+                    const fork = forks.find(f => f.id === philosopher.left_fork);
+                    if (fork) {
+                        const forkElement = document.createElement('div');
+                        forkElement.className = 'fork';
+                        forkElement.style.top = forkTop;
+                        forkElement.style.left = forkLeft;
+                        forkElement.textContent = `F${fork.id}`;
+                        
+                        if (fork.state === 'taken') {
+                            forkElement.style.backgroundColor = '#dc3545'; // 被占用 - 红色
+                            forkElement.title = `叉子 ${fork.id} 被 ${fork.holder} 占用`;
+                        } else {
+                            forkElement.style.backgroundColor = '#28a745'; // 可用 - 绿色
+                            forkElement.title = `叉子 ${fork.id} 可用`;
+                        }
+                        
+                        tableContainer.appendChild(forkElement);
+                    }
+                });
+            }
+            
+            // 更新信号量显示
+            const semaphoreContainer = document.getElementById('philosopherSemaphores');
+            semaphoreContainer.innerHTML = '';
+            
+            if (data.semaphores) {
+                for (const [name, semaphore] of Object.entries(data.semaphores)) {
+                    const semaphoreCard = document.createElement('div');
+                    semaphoreCard.className = 'semaphore-card';
+                    
+                    let waitingQueueHTML = '';
+                    if (semaphore.waiting_queue && semaphore.waiting_queue.length > 0) {
+                        semaphore.waiting_queue.forEach(pid => {
+                            waitingQueueHTML += `<div class="queue-item">哲学家${pid}</div>`;
+                        });
+                    } else {
+                        waitingQueueHTML = '<div class="queue-item empty">等待队列为空</div>';
+                    }
+                    
+                    semaphoreCard.innerHTML = `
+                        <div class="semaphore-name">
+                            <span>${semaphore.name}</span>
+                            <span style="font-size: 0.9rem; color: #6c757d;">${name}</span>
+                        </div>
+                        <div class="semaphore-value">${semaphore.value}</div>
+                        <div class="semaphore-queue">
+                            <div class="queue-title">等待队列：</div>
+                            <div class="queue-items">${waitingQueueHTML}</div>
+                        </div>
+                    `;
+                    
+                    semaphoreContainer.appendChild(semaphoreCard);
+                }
+            }
+            
+            // 更新进程显示
+            const processContainer = document.getElementById('philosopherProcesses');
+            processContainer.innerHTML = '';
+            
+            if (data.processes) {
+                data.processes.forEach(process => {
+                    const processCard = document.createElement('div');
+                    processCard.className = `process-card ${process.type}`;
+                    
+                    const stateClass = `state-${process.state}`;
+                    
+                    processCard.innerHTML = `
+                        <div class="process-header">
+                            <div class="process-name">${process.name}</div>
+                            <div class="process-type">哲学家</div>
+                        </div>
+                        <div class="process-state ${stateClass}">${process.state}</div>
+                        <div style="font-size: 0.9rem; color: #6c757d; margin-bottom: 10px;">
+                            <i class="fas fa-cog"></i> ${process.current_operation || '无操作'}
+                        </div>
+                        <div class="process-progress">
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${process.progress}%"></div>
+                            </div>
+                            <div class="progress-text">进度: ${process.progress}%</div>
+                        </div>
+                    `;
+                    
+                    processContainer.appendChild(processCard);
+                });
+            }
+            
+            // 更新控制按钮
+            const controlsContainer = document.getElementById('philosopherControls');
+            controlsContainer.innerHTML = '';
+            
+            if (data.processes) {
+                data.processes.forEach(process => {
+                    const button = document.createElement('button');
+                    button.className = `process-btn ${process.type}`;
+                    button.innerHTML = `
+                        <i class="fas fa-user"></i>
+                        ${process.name}
+                    `;
+                    
+                    button.addEventListener('click', async () => {
+                        const result = await callApi(`/api/module3/philosopher-operation/${process.pid}`, 'POST');
+                        
+                        if (result.success) {
+                            updatePhilosopherUI(result);
+                        }
+                    });
+                    
+                    controlsContainer.appendChild(button);
+                });
+            }
+            
+            // 更新状态统计
+            if (data.problem_state) {
+                let thinkingCount = 0, eatingCount = 0, hungryCount = 0, totalMeals = 0;
+                
+                if (data.problem_state.philosophers) {
+                    data.problem_state.philosophers.forEach(philosopher => {
+                        if (philosopher.state === 'thinking') thinkingCount++;
+                        if (philosopher.state === 'eating') eatingCount++;
+                        if (philosopher.state === 'hungry') hungryCount++;
+                        totalMeals += philosopher.meals_eaten || 0;
+                    });
+                }
+                
+                document.getElementById('thinkingCount').textContent = thinkingCount;
+                document.getElementById('eatingCount').textContent = eatingCount;
+                document.getElementById('hungryCount').textContent = hungryCount;
+                document.getElementById('totalMeals').textContent = totalMeals;
+                
+                // 更新死锁警告
+                const deadlockWarning = document.getElementById('deadlockWarning');
+                if (data.problem_state.deadlock_detected) {
+                    deadlockWarning.style.display = 'flex';
+                } else {
+                    deadlockWarning.style.display = 'none';
+                }
+                
+                // 更新操作日志
+                const logContainer = document.getElementById('philosopherLog');
+                logContainer.innerHTML = '';
+                
+                if (data.problem_state.operations && data.problem_state.operations.length > 0) {
+                    // 显示最近10条操作
+                    const recentOps = data.problem_state.operations.slice(-10).reverse();
+                    
+                    recentOps.forEach(op => {
+                        const logItem = document.createElement('div');
+                        logItem.className = 'log-item';
+                        
+                        const time = new Date(op.time * 1000).toLocaleTimeString();
+                        let content = '';
+                        
+                        if (op.type === 'start_eating') {
+                            content = `${op.philosopher} 开始进餐 (使用叉子 ${op.forks[0]} 和 ${op.forks[1]})，总进餐次数: ${op.meals_eaten}`;
+                        } else if (op.type === 'finish_eating') {
+                            content = `${op.philosopher} 结束进餐，放回叉子 ${op.forks[0]} 和 ${op.forks[1]}`;
+                        }
+                        
+                        logItem.innerHTML = `
+                            <div class="log-time">${time}</div>
+                            <div class="log-content">${content}</div>
+                        `;
+                        
+                        logContainer.appendChild(logItem);
+                    });
+                } else {
+                    logContainer.innerHTML = `
+                        <div class="log-item">
+                            <div class="log-time">暂无操作记录</div>
+                            <div class="log-content">请开始执行操作</div>
+                        </div>
+                    `;
+                }
+            }
+        }
+        
+        // ==================== 通用功能 ====================
+        
+        // 速度控制
+        const speedSlider = document.getElementById('speedSlider');
+        const speedValue = document.getElementById('speedValue');
+        
+        speedSlider.addEventListener('input', function() {
+            const speed = parseFloat(this.value);
+            speedValue.textContent = `${speed.toFixed(1)}x`;
+        });
+        
+        speedSlider.addEventListener('change', async function() {
+            const speed = parseFloat(this.value);
+            const result = await callApi('/api/module3/set-speed', 'POST', { speed: speed });
+            
+            if (result.success) {
+                speedValue.textContent = `${result.simulation_speed.toFixed(1)}x`;
+            }
+        });
+        
+        // 刷新状态
+        document.getElementById('refreshStatus').addEventListener('click', refreshStatus);
+        
+        // 刷新当前状态
+        async function refreshStatus() {
+            const result = await callApi('/api/module3/status');
+            
+            if (result.success) {
+                if (result.active_problem === 'producer_consumer') {
+                    updateProducerConsumerUI(result);
+                } else if (result.active_problem === 'reader_writer') {
+                    updateReaderWriterUI(result);
+                } else if (result.active_problem === 'dining_philosophers') {
+                    updatePhilosopherUI(result);
+                }
+            }
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('进程同步模块页面加载完成');
+            
+            // 设置速度显示
+            speedValue.textContent = `${speedSlider.value}x`;
+            
+            // 初始刷新状态
+            refreshStatus();
+            
+            // 每10秒自动刷新一次状态
+            setInterval(refreshStatus, 10000);
+        });
+    </script>
+</body>
+</html>
